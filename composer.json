@@ -49,6 +49,18 @@
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
         ],
+        "test:tf8": [
+            "@php vendor/bin/phpunit --testdox --filter=\"test_seeker_can_view_profile_edit_page|test_seeker_can_update_profile_with_valid_data|test_profile_update_fails_when_name_is_empty|test_tc_tf8_04_invalid_phone_does_not_persist_profile_changes\" tests/Feature/SeekerProfileTest.php"
+        ],
+        "test:tf9": [
+            "@php vendor/bin/phpunit --testdox --filter=\"test_seeker_can_view_education_list|test_seeker_can_add_education_with_valid_data|test_tc_tf9_03_empty_institution_does_not_create_education|test_seeker_can_update_own_education|test_seeker_can_delete_own_education\" tests/Feature/SeekerEducationTest.php"
+        ],
+        "test:tf10": [
+            "@php vendor/bin/phpunit --testdox --filter=\"test_tc_tf10_01_skills_list_groups_hard_and_soft_skills|test_seeker_can_add_a_skill_with_valid_data|test_tc_tf10_03_can_add_soft_skill|test_skill_add_fails_when_name_is_empty|test_seeker_can_update_own_skill|test_seeker_can_delete_own_skill\" tests/Feature/SeekerSkillTest.php"
+        ],
+        "test:tf11": [
+            "@php vendor/bin/phpunit --testdox --filter=\"test_seeker_can_view_work_experience_list|test_seeker_can_add_work_experience_with_valid_data|test_tc_tf11_03_empty_company_name_does_not_create_work_experience|test_tc_tf11_04_empty_position_does_not_create_work_experience|test_work_experience_fails_when_end_date_is_before_start_date|test_seeker_can_add_ongoing_work_experience_without_end_date|test_seeker_can_update_own_work_experience|test_seeker_can_delete_own_work_experience\" tests/Feature/SeekerWorkExperienceTest.php"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
