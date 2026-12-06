@@ -15,8 +15,8 @@
     <div>
         <span class="form-label">Rentang Gaji (Rp)</span>
         <div class="grid grid-cols-2 gap-2">
-            <input type="number" name="salary_min" min="0" step="500000" value="{{ request('salary_min') }}" placeholder="Min" class="form-input" aria-label="Gaji minimum">
-            <input type="number" name="salary_max" min="0" step="500000" value="{{ request('salary_max') }}" placeholder="Maks" class="form-input" aria-label="Gaji maksimum">
+            <input type="number" name="salary_min" min="0" step="500000" value="{{ old('salary_min', request('salary_min')) }}" placeholder="Min" class="form-input" aria-label="Gaji minimum">
+            <input type="number" name="salary_max" min="0" step="500000" value="{{ old('salary_max', request('salary_max')) }}" placeholder="Maks" class="form-input" aria-label="Gaji maksimum">
         </div>
         @error('salary_max')
             <p class="form-error">{{ $message }}</p>
