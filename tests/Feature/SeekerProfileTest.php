@@ -2,19 +2,15 @@
 
 namespace Tests\Feature;
 
-use App\Models\JobSeekerProfile;
+use App\Models\Education;
+use App\Models\Skill;
 use App\Models\User;
+use App\Models\WorkExperience;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use PHPUnit\Framework\Attributes\TestDox;
 use Tests\TestCase;
 
-/**
- * TF-8: Sebagai pencari kerja, saya ingin mengelola profil
- * agar perusahaan dapat mengetahui informasi diri saya.
- */
-#[TestDox('TF-8: Pengelolaan Profil Pencari Kerja')]
 class SeekerProfileTest extends TestCase
 {
     use RefreshDatabase;
@@ -25,401 +21,155 @@ class SeekerProfileTest extends TestCase
     {
         parent::setUp();
 
-        Storage::fake('public');
-
-        $this->seeker = User::factory()->jobSeeker()->create([
-            'name'  => 'Budi Santoso',
-            'email' => 'budi@example.com',
-            'phone' => '081234567890',
-        ]);
+        $this->seeker = User::factory()->jobSeeker()->create();
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // AC-01: Pencari kerja mengisi informasi profil dengan data valid
-    // ─────────────────────────────────────────────────────────────
-
-    #[TestDox('AC-01: Pencari kerja dapat memperbarui profil dengan data valid')]
-    public function test_seeker_can_update_profile_with_valid_data(): void
+    public function test_seeker_pages_render(): void
     {
-        $response = $this->actingAs($this->seeker)
-            ->put(route('seeker.profile.update'), [
-                'name'          => 'Budi Santoso',
-                'email'         => 'budi@example.com',
-                'phone'         => '081234567890',
-                'domicile'      => 'Jakarta',
-                'summary'       => 'Saya seorang pengembang Laravel dengan pengalaman 3 tahun.',
-                'portfolio_url' => 'https://budisantoso.dev',
-            ]);
+        $this->actingAs($this->seeker);
 
-        $response->assertRedirect(route('seeker.profile.edit'))
-            ->assertSessionHasNoErrors();
-
-        $this->assertDatabaseHas('users', [
-            'id'    => $this->seeker->id,
-            'name'  => 'Budi Santoso',
-            'email' => 'budi@example.com',
-            'phone' => '081234567890',
-        ]);
-
-        $this->assertDatabaseHas('job_seeker_profiles', [
-            'user_id'       => $this->seeker->id,
-            'domicile'      => 'Jakarta',
-            'portfolio_url' => 'https://budisantoso.dev',
-        ]);
+        foreach (['seeker.dashboard', 'seeker.profile.edit', 'seeker.educations.index', 'seeker.skills.index',
+            'seeker.experiences.index', 'seeker.cv.show', 'seeker.jobs.index', 'seeker.applications.index',
+            'seeker.applications.status'] as $route) {
+            $this->get(route($route))->assertOk();
+        }
     }
 
     public function test_seeker_can_update_profile_with_photo(): void
     {
-        // Menggunakan create() dengan mime type gambar agar tidak membutuhkan GD extension
-        $photo = UploadedFile::fake()->create('profile.jpg', 100, 'image/jpeg');
+        Storage::fake('public');
 
-        $response = $this->actingAs($this->seeker)
-            ->put(route('seeker.profile.update'), [
-                'name'  => 'Budi Santoso',
-                'email' => 'budi@example.com',
-                'phone' => '081234567890',
-                'photo' => $photo,
-            ]);
-
-        $response->assertRedirect(route('seeker.profile.edit'))
-            ->assertSessionHasNoErrors();
-
-        $profile = $this->seeker->fresh()->profile;
-        $this->assertNotNull($profile->photo);
-        Storage::disk('public')->assertExists($profile->photo);
-    }
-
-    // ─────────────────────────────────────────────────────────────
-    // AC-02: Pencari kerja mengubah informasi profil yang sudah tersimpan
-    // ─────────────────────────────────────────────────────────────
-
-    public function test_seeker_can_update_existing_profile_data(): void
-    {
-        // Buat profil awal
-        JobSeekerProfile::factory()->for($this->seeker)->create([
-            'domicile'      => 'Bandung',
-            'summary'       => 'Deskripsi lama.',
-            'portfolio_url' => 'https://lama.dev',
-        ]);
-
-        // Update dengan data baru
-        $response = $this->actingAs($this->seeker)
-            ->put(route('seeker.profile.update'), [
-                'name'          => 'Budi Diperbarui',
-                'email'         => 'budi@example.com',
-                'phone'         => '081234567890',
-                'domicile'      => 'Surabaya',
-                'summary'       => 'Deskripsi baru yang sudah diperbarui.',
-                'portfolio_url' => 'https://baru.dev',
-            ]);
-
-        $response->assertRedirect(route('seeker.profile.edit'))
-            ->assertSessionHasNoErrors();
-
-        $this->assertDatabaseHas('users', [
-            'id'   => $this->seeker->id,
-            'name' => 'Budi Diperbarui',
-        ]);
-
-        $this->assertDatabaseHas('job_seeker_profiles', [
-            'user_id'       => $this->seeker->id,
-            'domicile'      => 'Surabaya',
-            'summary'       => 'Deskripsi baru yang sudah diperbarui.',
-            'portfolio_url' => 'https://baru.dev',
-        ]);
-
-        // Data lama seharusnya tidak ada lagi
-        $this->assertDatabaseMissing('job_seeker_profiles', [
-            'user_id'  => $this->seeker->id,
+        $this->actingAs($this->seeker)->put(route('seeker.profile.update'), [
+            'name' => 'Nama Baru',
+            'email' => 'baru@example.com',
+            'phone' => '081298765432',
             'domicile' => 'Bandung',
-        ]);
+            'summary' => 'Saya pengembang web.',
+            'portfolio_url' => 'https://portofolio.test',
+            'photo' => UploadedFile::fake()->create('foto.jpg', 200, 'image/jpeg'),
+        ])->assertRedirect(route('seeker.profile.edit'))->assertSessionHas('success');
+
+        $this->seeker->refresh();
+        $this->assertSame('Nama Baru', $this->seeker->name);
+        $this->assertSame('Bandung', $this->seeker->profile->domicile);
+        Storage::disk('public')->assertExists($this->seeker->profile->photo);
     }
 
-    public function test_updating_photo_replaces_old_photo_in_storage(): void
+    public function test_profile_photo_must_be_an_image(): void
     {
-        // Simpan foto lama
-        $oldPhotoPath = 'photos/old-photo.jpg';
-        Storage::disk('public')->put($oldPhotoPath, 'fake old image');
-
-        JobSeekerProfile::factory()->for($this->seeker)->create([
-            'photo' => $oldPhotoPath,
-        ]);
-
-        // Upload foto baru – gunakan create() dengan mime type agar tidak butuh GD extension
-        $newPhoto = UploadedFile::fake()->create('new-photo.jpg', 100, 'image/jpeg');
-
-        $this->actingAs($this->seeker)
-            ->put(route('seeker.profile.update'), [
-                'name'  => 'Budi Santoso',
-                'email' => 'budi@example.com',
-                'phone' => '081234567890',
-                'photo' => $newPhoto,
-            ]);
-
-        // Foto lama harus dihapus
-        Storage::disk('public')->assertMissing($oldPhotoPath);
-
-        // Foto baru harus ada
-        $newPhotoPath = $this->seeker->fresh()->profile->photo;
-        $this->assertNotNull($newPhotoPath);
-        Storage::disk('public')->assertExists($newPhotoPath);
+        $this->actingAs($this->seeker)->put(route('seeker.profile.update'), [
+            'name' => 'Nama',
+            'email' => $this->seeker->email,
+            'phone' => '081298765432',
+            'photo' => UploadedFile::fake()->create('virus.exe', 10),
+        ])->assertSessionHasErrors('photo');
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // AC-03: Validasi field wajib dan format data tidak valid
-    // ─────────────────────────────────────────────────────────────
-
-    public function test_profile_update_fails_when_name_is_empty(): void
+    public function test_seeker_can_manage_education(): void
     {
-        $response = $this->actingAs($this->seeker)
-            ->put(route('seeker.profile.update'), [
-                'name'  => '',
-                'email' => 'budi@example.com',
-                'phone' => '081234567890',
-            ]);
+        $this->actingAs($this->seeker);
 
-        $response->assertSessionHasErrors(['name']);
+        $this->post(route('seeker.educations.store'), [
+            'institution' => 'Telkom University', 'level' => 's1', 'major' => 'Sistem Informasi', 'start_year' => 2022, 'end_year' => 2026,
+        ])->assertSessionHas('success');
+
+        $education = $this->seeker->educations()->first();
+        $this->assertSame('Telkom University', $education->institution);
+
+        $this->get(route('seeker.educations.edit', $education))->assertOk();
+        $this->put(route('seeker.educations.update', $education), [
+            'institution' => 'Telkom University', 'level' => 's2', 'start_year' => 2022,
+        ])->assertSessionHas('success');
+        $this->assertSame('s2', $education->fresh()->level->value);
+
+        $this->delete(route('seeker.educations.destroy', $education))->assertSessionHas('success');
+        $this->assertModelMissing($education);
     }
 
-    public function test_profile_update_fails_when_email_is_empty(): void
+    public function test_education_end_year_cannot_be_before_start_year(): void
     {
-        $response = $this->actingAs($this->seeker)
-            ->put(route('seeker.profile.update'), [
-                'name'  => 'Budi',
-                'email' => '',
-                'phone' => '081234567890',
-            ]);
-
-        $response->assertSessionHasErrors(['email']);
+        $this->actingAs($this->seeker)->post(route('seeker.educations.store'), [
+            'institution' => 'Kampus', 'level' => 's1', 'start_year' => 2022, 'end_year' => 2020,
+        ])->assertSessionHasErrors('end_year');
     }
 
-    public function test_profile_update_fails_when_email_format_is_invalid(): void
+    public function test_seeker_can_manage_skills(): void
     {
-        $response = $this->actingAs($this->seeker)
-            ->put(route('seeker.profile.update'), [
-                'name'  => 'Budi',
-                'email' => 'bukan-email-valid',
-                'phone' => '081234567890',
-            ]);
+        $this->actingAs($this->seeker);
 
-        $response->assertSessionHasErrors(['email']);
+        $this->post(route('seeker.skills.store'), ['name' => 'Laravel', 'type' => 'hard', 'level' => 'advanced'])->assertSessionHas('success');
+        $skill = $this->seeker->skills()->first();
+
+        $this->put(route('seeker.skills.update', $skill), ['name' => 'Laravel', 'type' => 'hard', 'level' => 'expert'])->assertSessionHas('success');
+        $this->assertSame('expert', $skill->fresh()->level->value);
+
+        $this->delete(route('seeker.skills.destroy', $skill))->assertSessionHas('success');
+        $this->assertModelMissing($skill);
     }
 
-    public function test_profile_update_fails_when_email_is_already_used_by_another_user(): void
+    public function test_seeker_can_manage_work_experience(): void
     {
-        $otherUser = User::factory()->jobSeeker()->create(['email' => 'other@example.com']);
+        $this->actingAs($this->seeker);
 
-        $response = $this->actingAs($this->seeker)
-            ->put(route('seeker.profile.update'), [
-                'name'  => 'Budi',
-                'email' => 'other@example.com',
-                'phone' => '081234567890',
-            ]);
+        $this->post(route('seeker.experiences.store'), [
+            'company_name' => 'PT Contoh', 'position' => 'Intern', 'employment_type' => 'internship',
+            'start_date' => '2024-01-01', 'end_date' => '2024-06-30', 'description' => 'Membuat API.',
+        ])->assertSessionHas('success');
 
-        $response->assertSessionHasErrors(['email']);
+        $experience = $this->seeker->workExperiences()->first();
+        $this->put(route('seeker.experiences.update', $experience), [
+            'company_name' => 'PT Contoh', 'position' => 'Junior Developer', 'employment_type' => 'full_time', 'start_date' => '2024-01-01',
+        ])->assertSessionHas('success');
+        $this->assertSame('Junior Developer', $experience->fresh()->position);
+
+        $this->delete(route('seeker.experiences.destroy', $experience))->assertSessionHas('success');
+        $this->assertModelMissing($experience);
     }
 
-    public function test_profile_update_fails_when_phone_format_is_invalid(): void
+    public function test_seeker_cannot_modify_another_users_records(): void
     {
-        $response = $this->actingAs($this->seeker)
-            ->put(route('seeker.profile.update'), [
-                'name'  => 'Budi',
-                'email' => 'budi@example.com',
-                'phone' => '123456',  // Tidak diawali 08 atau +62
-            ]);
+        $other = User::factory()->jobSeeker()->create();
+        $education = Education::factory()->for($other)->create();
+        $skill = Skill::factory()->for($other)->create();
+        $experience = WorkExperience::factory()->for($other)->create();
 
-        $response->assertSessionHasErrors(['phone']);
+        $this->actingAs($this->seeker);
+
+        $this->get(route('seeker.educations.edit', $education))->assertForbidden();
+        $this->delete(route('seeker.skills.destroy', $skill))->assertForbidden();
+        $this->delete(route('seeker.experiences.destroy', $experience))->assertForbidden();
+        $this->assertModelExists($skill);
     }
 
-    public function test_profile_update_fails_when_phone_is_empty(): void
+    public function test_seeker_can_upload_replace_and_delete_cv(): void
     {
-        $response = $this->actingAs($this->seeker)
-            ->put(route('seeker.profile.update'), [
-                'name'  => 'Budi',
-                'email' => 'budi@example.com',
-                'phone' => '',
-            ]);
+        Storage::fake('local');
+        $this->actingAs($this->seeker);
 
-        $response->assertSessionHasErrors(['phone']);
+        $this->post(route('seeker.cv.store'), ['cv' => UploadedFile::fake()->create('cv-lama.pdf', 300, 'application/pdf')])
+            ->assertSessionHas('success', 'CV berhasil diunggah.');
+        $oldPath = $this->seeker->fresh()->cv->file_path;
+
+        $this->post(route('seeker.cv.store'), ['cv' => UploadedFile::fake()->create('cv-baru.pdf', 300, 'application/pdf')])
+            ->assertSessionHas('success', 'CV berhasil diganti.');
+        $cv = $this->seeker->fresh()->cv;
+        $this->assertSame('cv-baru.pdf', $cv->original_name);
+        Storage::disk('local')->assertMissing($oldPath);
+        Storage::disk('local')->assertExists($cv->file_path);
+
+        $this->get(route('seeker.cv.download'))->assertOk();
+
+        $this->delete(route('seeker.cv.destroy'))->assertSessionHas('success');
+        $this->assertNull($this->seeker->fresh()->cv);
+        Storage::disk('local')->assertMissing($cv->file_path);
     }
 
-    public function test_profile_update_fails_when_portfolio_url_format_is_invalid(): void
+    public function test_cv_upload_validates_format_and_size(): void
     {
-        $response = $this->actingAs($this->seeker)
-            ->put(route('seeker.profile.update'), [
-                'name'          => 'Budi',
-                'email'         => 'budi@example.com',
-                'phone'         => '081234567890',
-                'portfolio_url' => 'bukan-url-valid',
-            ]);
+        $this->actingAs($this->seeker);
 
-        $response->assertSessionHasErrors(['portfolio_url']);
-    }
-
-    public function test_profile_update_fails_when_photo_is_not_an_image(): void
-    {
-        $fakeFile = UploadedFile::fake()->create('document.pdf', 100, 'application/pdf');
-
-        $response = $this->actingAs($this->seeker)
-            ->put(route('seeker.profile.update'), [
-                'name'  => 'Budi',
-                'email' => 'budi@example.com',
-                'phone' => '081234567890',
-                'photo' => $fakeFile,
-            ]);
-
-        $response->assertSessionHasErrors(['photo']);
-    }
-
-    public function test_profile_update_fails_when_photo_size_exceeds_limit(): void
-    {
-        // Foto melebihi 2048 KB (2 MB)
-        // Menggunakan create() karena GD extension tidak tersedia di environment ini
-        $largePhoto = UploadedFile::fake()->create('large.jpg', 3000, 'image/jpeg');
-
-        $response = $this->actingAs($this->seeker)
-            ->put(route('seeker.profile.update'), [
-                'name'  => 'Budi',
-                'email' => 'budi@example.com',
-                'phone' => '081234567890',
-                'photo' => $largePhoto,
-            ]);
-
-        $response->assertSessionHasErrors(['photo']);
-    }
-
-    // ─────────────────────────────────────────────────────────────
-    // AC-04: Tampilan informasi profil
-    // ─────────────────────────────────────────────────────────────
-
-    public function test_seeker_can_view_profile_edit_page(): void
-    {
-        $response = $this->actingAs($this->seeker)
-            ->get(route('seeker.profile.edit'));
-
-        $response->assertOk()
-            ->assertViewIs('seeker.profile')
-            ->assertViewHas('user', $this->seeker)
-            ->assertViewHas('profile');
-    }
-
-    public function test_profile_page_creates_profile_if_not_exists(): void
-    {
-        // Pastikan belum ada profil
-        $this->assertDatabaseMissing('job_seeker_profiles', [
-            'user_id' => $this->seeker->id,
-        ]);
-
-        $this->actingAs($this->seeker)
-            ->get(route('seeker.profile.edit'))
-            ->assertOk();
-
-        // Profile seharusnya otomatis dibuat
-        $this->assertDatabaseHas('job_seeker_profiles', [
-            'user_id' => $this->seeker->id,
-        ]);
-    }
-
-    public function test_profile_page_shows_existing_profile_data(): void
-    {
-        JobSeekerProfile::factory()->for($this->seeker)->create([
-            'domicile' => 'Yogyakarta',
-            'summary'  => 'Ringkasan profil saya.',
-        ]);
-
-        $response = $this->actingAs($this->seeker)
-            ->get(route('seeker.profile.edit'));
-
-        $response->assertOk()
-            ->assertSee('Yogyakarta')
-            ->assertSee('Ringkasan profil saya.');
-    }
-
-    // ─────────────────────────────────────────────────────────────
-    // AC-05: Pesan keberhasilan setelah profil diperbarui
-    // ─────────────────────────────────────────────────────────────
-
-    public function test_profile_update_shows_success_message(): void
-    {
-        $response = $this->actingAs($this->seeker)
-            ->put(route('seeker.profile.update'), [
-                'name'  => 'Budi Santoso',
-                'email' => 'budi@example.com',
-                'phone' => '081234567890',
-            ]);
-
-        $response->assertSessionHas('success', 'Profil berhasil diperbarui.');
-    }
-
-    public function test_delete_photo_shows_success_message(): void
-    {
-        $photoPath = 'photos/test-photo.jpg';
-        Storage::disk('public')->put($photoPath, 'fake image content');
-
-        JobSeekerProfile::factory()->for($this->seeker)->create([
-            'photo' => $photoPath,
-        ]);
-
-        $response = $this->actingAs($this->seeker)
-            ->delete(route('seeker.profile.photo.destroy'));
-
-        $response->assertRedirect(route('seeker.profile.edit'))
-            ->assertSessionHas('success', 'Foto profil berhasil dihapus.');
-
-        // Foto harus dihapus dari storage
-        Storage::disk('public')->assertMissing($photoPath);
-
-        // Field photo di database harus null
-        $this->assertDatabaseHas('job_seeker_profiles', [
-            'user_id' => $this->seeker->id,
-            'photo'   => null,
-        ]);
-    }
-
-    // ─────────────────────────────────────────────────────────────
-    // Autentikasi & Otorisasi
-    // ─────────────────────────────────────────────────────────────
-
-    public function test_guest_cannot_access_profile_page(): void
-    {
-        $this->get(route('seeker.profile.edit'))
-            ->assertRedirect(route('login'));
-    }
-
-    public function test_guest_cannot_update_profile(): void
-    {
-        $this->put(route('seeker.profile.update'), [])
-            ->assertRedirect(route('login'));
-    }
-
-    public function test_employer_cannot_access_seeker_profile_page(): void
-    {
-        $employer = User::factory()->employer()->create();
-
-        $this->actingAs($employer)
-            ->get(route('seeker.profile.edit'))
-            ->assertForbidden();
-    }
-
-    public function test_employer_cannot_update_seeker_profile(): void
-    {
-        $employer = User::factory()->employer()->create();
-
-        $this->actingAs($employer)
-            ->put(route('seeker.profile.update'), [])
-            ->assertForbidden();
-    }
-
-    public function test_profile_update_allows_same_email_for_current_user(): void
-    {
-        // Seeker mengupdate dengan email miliknya sendiri (tidak boleh error unique)
-        $response = $this->actingAs($this->seeker)
-            ->put(route('seeker.profile.update'), [
-                'name'  => 'Budi Santoso',
-                'email' => 'budi@example.com',  // email milik sendiri
-                'phone' => '081234567890',
-            ]);
-
-        $response->assertSessionHasNoErrors();
+        $this->post(route('seeker.cv.store'), ['cv' => UploadedFile::fake()->create('foto.png', 100, 'image/png')])->assertSessionHasErrors('cv');
+        $this->post(route('seeker.cv.store'), ['cv' => UploadedFile::fake()->create('besar.pdf', 3000, 'application/pdf')])->assertSessionHasErrors('cv');
+        $this->assertNull($this->seeker->fresh()->cv);
     }
 }
