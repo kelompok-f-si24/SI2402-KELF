@@ -49,6 +49,9 @@ Route::middleware(['auth', 'role:job_seeker'])->prefix('seeker')->name('seeker.'
     Route::get('/lowongan', [Seeker\JobListingController::class, 'index'])->name('jobs.index');
     Route::get('/lowongan/{jobListing}', [Seeker\JobListingController::class, 'show'])->name('jobs.show');
     Route::post('/lowongan/{jobListing}/lamar', [Seeker\ApplicationController::class, 'store'])->name('applications.store');
+
+    Route::get('/lamaran', [Seeker\ApplicationController::class, 'index'])->name('applications.index');
+    Route::get('/lamaran/{application}', [Seeker\ApplicationController::class, 'show'])->name('applications.show');
 });
 
 Route::middleware(['auth', 'role:employer'])->prefix('employer')->name('employer.')->group(function () {
