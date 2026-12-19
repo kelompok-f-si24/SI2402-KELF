@@ -4,9 +4,14 @@ namespace App\Http\Controllers\Employer;
 
 use App\Enums\ApplicationStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Application;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ApplicantController extends Controller
 {
@@ -36,5 +41,41 @@ class ApplicantController extends Controller
             'jobOptions' => $company->jobListings()->orderBy('title')->pluck('title', 'id'),
             'statuses' => ApplicationStatus::options(),
         ]);
+    }
+
+    /**
+     * Show a candidate's full profile for one application.
+     */
+    public function show(Application $application): View
+    {
+        Gate::authorize('update', $application);
+
+        $application->load([
+            'jobListing',
+            'user.profile',
+            'user.educations' => fn ($query) => $query->orderByDesc('start_year'),
+            'user.skills',
+            'user.workExperiences' => fn ($query) => $query->orderByDesc('start_date'),
+        ]);
+
+        return view('employer.applicants.show', [
+            'application' => $application,
+            'candidate' => $application->user,
+            'statuses' => ApplicationStatus::options(),
+        ]);
+    }
+
+    /**
+     * Download the CV submitted with the application.
+     */
+    public function downloadCv(Application $application): StreamedResponse|RedirectResponse
+    {
+        Gate::authorize('update', $application);
+
+        if (! $application->cv_path || ! Storage::disk('local')->exists($application->cv_path)) {
+            return back()->with('error', 'File CV kandidat tidak ditemukan.');
+        }
+
+        return Storage::disk('local')->download($application->cv_path, $application->cv_original_name ?? 'CV.pdf');
     }
 }
