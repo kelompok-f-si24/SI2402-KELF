@@ -1,24 +1,30 @@
 """
 Selenium E2E - Lokerin (SI2402-KELF)
 =====================================
-Menguji 2 tiket milik FA:
-  TF-5 : register akun sesuai peran (job seeker / employer)
-  TF-7 : logout aman lewat tombol UI di dashboard (akhiri sesi)
+Menguji alur autentikasi + status lamaran:
+  LOGIN    : form login, login sukses per peran, password salah
+  TF-5     : register akun sesuai peran (job seeker / employer)
+  TF-7     : logout aman lewat tombol UI di dashboard (akhiri sesi)
+  TF-28    : employer memperbarui status lamaran -> pelamar melihat perkembangannya
 
 Cara pakai (dari folder project):
     python tests\\selenium\\test_lokerin.py                 # jalankan semua test
-    python tests\\selenium\\test_lokerin.py TestTF5Register # jalankan sebagian
+    python tests\\selenium\\test_lokerin.py TestLogin       # jalankan sebagian
     $env:HEADLESS='1'; python tests\\selenium\\test_lokerin.py   # mode tanpa jendela browser
 
 Catatan:
 - Script menjalankan `php artisan serve` sendiri di port 8090 (dimatikan otomatis
-  di akhir). Untuk membuka web manual pakai: http://localhost:8000
+  di akhir) dengan RECAPTCHA_ENABLED=false + CACHE_STORE=array. Untuk membuka web
+  manual pakai: http://localhost:8000 (reCAPTCHA aktif normal di sana).
 - Butuh Chrome terinstall + internet (Selenium Manager mengunduh chromedriver
   sekali saja).
 - Menu sidebar otomatis menyembunyikan fitur yang route/controller-nya belum ada
   (milik tiket lain) — test memakai menu yang tersedia.
+- Test TF-28 menyiapkan data lewat tf28_fixture.php (employer khusus + perusahaan
+  + lowongan + lamaran sementara) dan menghapusnya lagi setelah selesai.
 """
 
+import json
 import os
 import subprocess
 import sys
@@ -32,7 +38,7 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support.ui import Select, WebDriverWait
 
 PROJECT = Path(__file__).resolve().parents[2]
 PHP = r"C:\laragon\bin\php\php-8.4.27-Win32-vs17-x64\php.exe"
@@ -64,6 +70,9 @@ def ensure_server():
     _server_proc = subprocess.Popen(
         [PHP, "artisan", "serve", "--host=127.0.0.1", f"--port={PORT}"],
         cwd=str(PROJECT),
+        # reCAPTCHA dinonaktifkan + cache array (throttle login tidak menyimpan
+        # hitungan antar-request) hanya di server test supaya hasil deterministik.
+        env={**os.environ, "RECAPTCHA_ENABLED": "false", "CACHE_STORE": "array"},
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
@@ -139,6 +148,78 @@ def submit(driver):
 
 def email_unik(prefix):
     return f"selenium.{prefix}.{uuid.uuid4().hex[:8]}@lokerin.test"
+
+
+def run_tf28_fixture(mode, *args):
+    """Jalankan tf28_fixture.php (setup/cleanup) dan kembalikan output-nya."""
+    out = subprocess.check_output(
+        [PHP, str(Path(__file__).with_name("tf28_fixture.php")), mode, *map(str, args)],
+        cwd=str(PROJECT),
+        timeout=120,
+    )
+    return out.decode("utf-8").strip()
+
+
+# ===========================================================================
+# LOGIN
+# ===========================================================================
+
+class TestLogin(unittest.TestCase):
+    """Login: pengguna terdaftar bisa masuk dan diarahkan ke dashboard perannya,
+    sedangkan kredensial salah ditolak dengan pesan yang jelas."""
+
+    def setUp(self):
+        self.driver = make_driver()
+
+    def tearDown(self):
+        self.driver.quit()
+
+    def test_01_form_login_tampil(self):
+        d = self.driver
+        d.get(BASE + "/login")
+
+        self.assertIn("Selamat Datang Kembali", d.page_source)
+        email = d.find_element(By.NAME, "email")
+        password = d.find_element(By.NAME, "password")
+        self.assertEqual(email.get_attribute("type"), "email")
+        self.assertEqual(password.get_attribute("type"), "password")
+        self.assertTrue(email.get_attribute("required"), "input email harus wajib diisi")
+        self.assertTrue(password.get_attribute("required"), "input password harus wajib diisi")
+        self.assertTrue(d.find_elements(By.NAME, "remember"), "checkbox 'Ingat saya' tidak ada")
+        self.assertTrue(d.find_elements(By.LINK_TEXT, "Daftar gratis"), "link ke halaman daftar tidak ada")
+
+    def test_02_login_sukses_sebagai_job_seeker(self):
+        d = self.driver
+        d.get(BASE + "/login")
+        d.find_element(By.NAME, "email").send_keys("seeker@lokerin.test")
+        d.find_element(By.NAME, "password").send_keys("password")
+        submit(d)
+
+        # diarahkan ke dashboard sesuai peran + halaman tampil sempurna
+        wait_url(d, "/seeker/dashboard")
+        wait_text(d, "Kelengkapan Profil")
+        self.assertIn("Job Seeker", d.page_source)  # label peran di header
+
+    def test_03_login_gagal_password_salah(self):
+        d = self.driver
+        d.get(BASE + "/login")
+        d.find_element(By.NAME, "email").send_keys("seeker@lokerin.test")
+        d.find_element(By.NAME, "password").send_keys("password-salah")
+        submit(d)
+
+        wait_text(d, "Email atau password salah.")
+        self.assertIn("/login", d.current_url, "harus tetap di halaman login")
+
+    def test_04_login_sukses_sebagai_employer(self):
+        d = self.driver
+        d.get(BASE + "/login")
+        d.find_element(By.NAME, "email").send_keys("employer@lokerin.test")
+        d.find_element(By.NAME, "password").send_keys("password")
+        submit(d)
+
+        wait_url(d, "/employer/dashboard")
+        wait_text(d, "Profil perusahaan belum dibuat")  # akun demo belum punya perusahaan
+        self.assertIn("Employer", d.page_source)  # label peran di header
 
 
 # ===========================================================================
@@ -286,6 +367,90 @@ class TestTF7Logout(unittest.TestCase):
         # 6. halaman publik tetap bisa dibuka sebagai guest
         d.get(BASE + "/login")
         self.assertIn("Selamat Datang Kembali", d.page_source)
+
+
+# ===========================================================================
+# TF-28 : Perbarui status lamaran (employer -> pelamar)
+# ===========================================================================
+
+class TestTF28StatusLamaran(unittest.TestCase):
+    """TF-28: Sebagai employer, saya ingin memperbarui status lamaran agar
+    pencari kerja mengetahui perkembangan seleksi."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.fixture = json.loads(run_tf28_fixture("setup"))
+
+    @classmethod
+    def tearDownClass(cls):
+        run_tf28_fixture("cleanup")
+
+    def setUp(self):
+        self.driver = make_driver()
+
+    def tearDown(self):
+        self.driver.quit()
+
+    def test_01_employer_ubah_status_lalu_pelamar_lihat(self):
+        d = self.driver
+        app_id = self.fixture["application_id"]
+
+        # 1. login sebagai employer fixture
+        d.get(BASE + "/login")
+        d.find_element(By.NAME, "email").send_keys(self.fixture["employer_email"])
+        d.find_element(By.NAME, "password").send_keys("password")
+        submit(d)
+        wait_url(d, "/employer/dashboard")
+        wait_text(d, "Ringkasan aktivitas rekrutmen")
+
+        # 2. daftar pelamar memuat lamaran kandidat (status awal: pending)
+        d.get(BASE + "/employer/pelamar")
+        wait_text(d, "Daftar Pelamar")
+        self.assertIn(self.fixture["job_title"], d.page_source)
+        self.assertIn(self.fixture["seeker_name"], d.page_source)
+        self.assertIn("Menunggu Ditinjau", d.page_source)
+
+        # 3. buka detail kandidat → dropdown status berisi 4 pilihan
+        d.get(BASE + f"/employer/pelamar/{app_id}")
+        wait_text(d, "Detail Kandidat")
+        pilih = Select(d.find_element(By.CSS_SELECTOR, 'select[name="status"]'))
+        label = [o.text.strip() for o in pilih.options]
+        self.assertEqual(label, ["Menunggu Ditinjau", "Diproses", "Lolos Seleksi", "Ditolak"])
+
+        # 4. ubah status → Diproses, klik "Perbarui Status"
+        pilih.select_by_visible_text("Diproses")
+        d.find_element(
+            By.XPATH,
+            "//button[@type='submit' and contains(normalize-space(.), 'Perbarui Status')]",
+        ).click()
+
+        wait_text(d, "berhasil diubah menjadi Diproses")
+        pilih = Select(d.find_element(By.CSS_SELECTOR, 'select[name="status"]'))
+        self.assertEqual(pilih.first_selected_option.text.strip(), "Diproses")
+
+        # 5. logout lewat tombol UI (modal konfirmasi)
+        d.find_element(By.CSS_SELECTOR, 'button[data-modal-open="logout-modal"]').click()
+        confirm = WebDriverWait(d, WAIT).until(
+            EC.visibility_of_element_located(
+                (By.XPATH, "//div[@id='logout-modal']//button[@type='submit']")
+            ),
+            "Modal konfirmasi logout tidak muncul",
+        )
+        confirm.click()
+        WebDriverWait(d, WAIT).until(lambda x: x.current_url.rstrip("/") == BASE)
+
+        # 6. login sebagai pelamar → lihat perkembangan seleksi
+        d.get(BASE + "/login")
+        d.find_element(By.NAME, "email").send_keys(self.fixture["seeker_email"])
+        d.find_element(By.NAME, "password").send_keys("password")
+        submit(d)
+        wait_url(d, "/seeker/dashboard")
+
+        d.get(BASE + f"/seeker/lamaran/{app_id}")
+        wait_text(d, "Progres Seleksi")
+        self.assertIn("Diproses", d.page_source)
+        self.assertIn("Perusahaan sedang meninjau lamaran Anda.", d.page_source)
+        self.assertIn("Terakhir diperbarui", d.page_source)
 
 
 # ===========================================================================
