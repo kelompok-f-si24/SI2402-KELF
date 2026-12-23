@@ -66,6 +66,25 @@ class ApplicantController extends Controller
     }
 
     /**
+     * Update the application status so the candidate knows the selection progress.
+     */
+    public function updateStatus(Request $request, Application $application): RedirectResponse
+    {
+        Gate::authorize('update', $application);
+
+        $validated = $request->validate([
+            'status' => ['required', Rule::enum(ApplicationStatus::class)],
+        ]);
+
+        $application->update([
+            'status' => $validated['status'],
+            'status_updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'Status lamaran '.$application->user->name.' berhasil diubah menjadi '.$application->status->label().'.');
+    }
+
+    /**
      * Download the CV submitted with the application.
      */
     public function downloadCv(Application $application): StreamedResponse|RedirectResponse
