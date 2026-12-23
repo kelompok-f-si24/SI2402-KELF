@@ -1,0 +1,4 @@
+TF 8: php vendor/phpunit/phpunit/phpunit tests/Feature/WhiteBoxTesting --testdox
+TF 9: php vendor/phpunit/phpunit/phpunit tests/Feature/WhiteBoxTesting/SeekerEducationWhiteBoxTest.php --testdox
+TF 10: php vendor/phpunit/phpunit/phpunit tests/Feature/WhiteBoxTesting/SeekerSkillWhiteBoxTest.php --testdox
+Tf 11: php vendor/phpunit/phpunit/phpunit tests/Feature/WhiteBoxTesting/SeekerWorkExperienceWhiteBoxTest.php --testdox
