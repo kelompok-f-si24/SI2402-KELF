@@ -7,7 +7,8 @@ Script ini menguji alur autentikasi secara end-to-end memakai browser sungguhan 
 | **LOGIN** | Form login, login sukses per peran, password salah | 4 test |
 | **TF-5 (Register)** | Daftar akun sesuai peran (Job Seeker / Employer) + validasi | 5 test |
 | **TF-7 (Logout)** | Klik tombol Logout di dashboard, sesi berakhir aman | 1 test |
-| | **Total** | **10 test** |
+| **TF-28 (Status Lamaran)** | Employer ubah status lamaran → pelamar melihat perkembangan seleksi | 1 test |
+| | **Total** | **11 test** |
 
 📄 Dokumen test case (Scenario ID / Case ID / Expected / Actual / Status) ada di
 **[TEST-CASES.md](TEST-CASES.md)** dan versi Excel di **[test-cases.csv](test-cases.csv)**.
@@ -30,13 +31,14 @@ Script ini menguji alur autentikasi secara end-to-end memakai browser sungguhan 
 Dari **folder project** (`SI2402-KELF`), buka terminal lalu:
 
 ```powershell
-# jalankan semua test (10 test)
+# jalankan semua test (11 test)
 python tests\selenium\test_lokerin.py
 
 # jalankan satu kelas saja
 python tests\selenium\test_lokerin.py TestLogin
 python tests\selenium\test_lokerin.py TestTF5Register
 python tests\selenium\test_lokerin.py TestTF7Logout
+python tests\selenium\test_lokerin.py TestTF28StatusLamaran
 
 # mode headless (tanpa jendela browser terbuka)
 $env:HEADLESS='1'
@@ -50,6 +52,7 @@ test_01_form_login_tampil ... ok
 test_02_login_sukses_sebagai_job_seeker ... ok
 test_03_login_gagal_password_salah ... ok
 test_04_login_sukses_sebagai_employer ... ok
+test_01_employer_ubah_status_lalu_pelamar_lihat ... ok
 test_01_form_daftar_tampil ... ok
 test_02_validasi_form_kosong ... ok
 test_03_validasi_email_duplikat_dan_password_tidak_cocok ... ok
@@ -58,7 +61,7 @@ test_05_daftar_sebagai_employer ... ok
 test_01_logout_lewat_tombol_ui ... ok
 
 ----------------------------------------------------------------------
-Ran 10 tests in ~90s
+Ran 11 tests in ~85s
 
 OK
 ```
@@ -97,6 +100,14 @@ OK
 |---|---|---|
 | 1 | `test_01_logout_lewat_tombol_ui` | Login → dashboard → **klik tombol "Logout"** → modal *"Keluar dari Lokerin?"* → klik **"Ya, logout"** → kembali ke beranda → halaman login-required dialihkan ke `/login` (sesi mati) |
 
+### TF-28 — Perbarui Status Lamaran (`TestTF28StatusLamaran`)
+
+| # | Test | Yang diverifikasi |
+|---|---|---|
+| 1 | `test_01_employer_ubah_status_lalu_pelamar_lihat` | Employer fixture login → daftar pelamar memuat lamaran → detail kandidat (dropdown 4 status) → ubah ke **Diproses** → klik **Perbarui Status** → flash sukses + status tersimpan → logout UI → login pelamar → `/seeker/lamaran/{id}` menampilkan badge Diproses, deskripsi *"Perusahaan sedang meninjau lamaran Anda."*, dan *"Terakhir diperbarui"* |
+
+> Test TF-28 memakai `tf28_fixture.php` untuk menyiapkan data sementara (employer khusus `tf28.employer@lokerin.test` + perusahaan + lowongan + lamaran dari `seeker@lokerin.test`), lalu **menghapusnya otomatis** setelah selesai (cascade). Akun demo tidak berubah.
+
 ---
 
 ## 4. File di Folder Ini
@@ -106,7 +117,8 @@ tests/selenium/
 ├── README.md           ← file ini
 ├── TEST-CASES.md       ← dokumen test case (Scenario ID, Case ID, Expected/Actual, Status)
 ├── test-cases.csv      ← versi CSV/Excel dari dokumen test case
-└── test_lokerin.py     ← script utama (Python + Selenium, framework unittest)
+├── test_lokerin.py     ← script utama (Python + Selenium, framework unittest)
+└── tf28_fixture.php    ← helper fixture TF-28 (setup / cleanup data sementara)
 ```
 
 ---
@@ -120,20 +132,20 @@ tests/selenium/
 
 Server tes **terpisah** dari server manual kamu (`http://localhost:8000`), jadi aman dijalankan berbarengan.
 
-⚠️ Server tes dijalankan dengan `RECAPTCHA_ENABLED=false` supaya hasil deterministik
-(widget reCAPTCHA Google tidak diuji otomatis). Di `http://localhost:8000`, reCAPTCHA
-tetap aktif normal seperti biasa.
+⚠️ Server tes dijalankan dengan `RECAPTCHA_ENABLED=false` dan `CACHE_STORE=array`
+supaya hasil deterministik: widget reCAPTCHA Google tidak diuji otomatis, dan
+throttle login (5x/menit) tidak menghitung antar-request di server tes. Di
+`http://localhost:8000`, reCAPTCHA tetap aktif normal seperti biasa.
 
 ---
 
 ## 6. Catatan & Troubleshooting
 
 - **Menu sidebar otomatis menyesuaikan** — menu yang route/controller-nya belum ada
-  (fitur milik tiket lain: CV, Pelamar, Pengguna admin) disembunyikan otomatis dan
+  (fitur milik tiket lain: Pelamar, Pengguna admin) disembunyikan otomatis dan
   muncul sendiri begitu teman merge kode + route mereka.
-- **`Login has been throttled` / 429** — login dibatasi 5x/menit (bawaan Laravel).
-  Satu run penuh memakai 4 POST login, jadi kalau baru saja menjalankan test,
-  tunggu ±1 menit sebelum run berikutnya.
+- **Test TF-28 tidak meninggalkan data** — fixture `tf28_fixture.php` menghapus
+  employer khusus + perusahaan + lowongan + lamaran setelah test selesai.
 - **Test membuat akun baru** setiap run (`selenium.seeker.*@lokerin.test`) —
   aman untuk development; bersihkan dengan:
   ```powershell
