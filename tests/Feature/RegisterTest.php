@@ -19,7 +19,6 @@ class RegisterTest extends TestCase
             ->assertSee('Job Seeker')
             ->assertSee('Employer');
     }
-
     public function test_guest_can_register_as_job_seeker(): void
     {
         $response = $this->post(route('register.store'), [
