@@ -76,11 +76,8 @@ Route::middleware(['auth', 'role:employer'])->prefix('employer')->name('employer
 });
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
-    // Landing admin — route admin.dashboard harus ada agar login & /dashboard tidak error.
-    // Halaman monitoring admin sendiri masih menjadi tiket tim.
-    Route::get('/dashboard', fn () => redirect()->route('admin.companies.index'))->name('dashboard');
+    Route::get('/dashboard', Admin\DashboardController::class)->name('dashboard');
 
-    // Kelola pengguna (US26/US27) — file Admin\UserController menyusul dari tim admin.
     Route::get('/pengguna', [Admin\UserController::class, 'index'])->name('users.index');
     Route::get('/pengguna/{user}', [Admin\UserController::class, 'show'])->name('users.show');
     Route::patch('/pengguna/{user}/status', [Admin\UserController::class, 'toggleActive'])->name('users.toggle');
