@@ -75,6 +75,35 @@ class JobListingController extends Controller
     }
 
     /**
+     * Close a listing so it no longer accepts applications.
+     */
+    public function close(JobListing $jobListing): RedirectResponse
+    {
+        Gate::authorize('update', $jobListing);
+
+        $jobListing->update(['status' => JobStatus::Closed]);
+
+        return back()->with('success', 'Lowongan "'.$jobListing->title.'" berhasil ditutup.');
+    }
+
+    /**
+     * Reopen a closed listing.
+     */
+    public function reopen(JobListing $jobListing): RedirectResponse
+    {
+        Gate::authorize('update', $jobListing);
+
+        if ($jobListing->deadline->isPast() && ! $jobListing->deadline->isToday()) {
+            return redirect()->route('employer.jobs.edit', $jobListing)
+                ->with('error', 'Batas akhir lamaran sudah lewat. Perbarui tanggalnya sebelum membuka kembali lowongan.');
+        }
+
+        $jobListing->update(['status' => JobStatus::Active]);
+
+        return back()->with('success', 'Lowongan "'.$jobListing->title.'" dibuka kembali.');
+    }
+
+    /**
      * @return array<string, array<string, string>>
      */
     private function formOptions(): array

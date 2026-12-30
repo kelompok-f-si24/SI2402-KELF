@@ -1,3 +1,4 @@
+
 <?php
 
 namespace App\Http\Controllers\Seeker;
@@ -34,11 +35,13 @@ class JobListingController extends Controller
 
         return view('seeker.jobs.show', [
             'job' => $jobListing->load('company')->loadCount('applications'),
-            'existingApplication' => $user->applications()->whereBelongsTo($jobListing)->first(),
-            // Fitur CV belum ada — jangan sentuh relasi yang model/tabelnya belum dibuat.
-            'cv' => class_exists(\App\Models\Cv::class) && \Illuminate\Support\Facades\Schema::hasTable('cvs')
-                ? $user->cv
-                : null,
+            'existingApplication' => $user->applications()
+                ->whereBelongsTo($jobListing)
+                ->first(),
+            'cv' => class_exists(\App\Models\Cv::class)
+                && \Illuminate\Support\Facades\Schema::hasTable('cvs')
+                    ? $user->cv
+                    : null,
         ]);
     }
 }
