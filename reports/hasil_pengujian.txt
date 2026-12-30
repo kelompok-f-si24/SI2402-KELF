@@ -1,0 +1,31 @@
+====================================================================================================
+LAPORAN HASIL AUTOMATION TESTING — TF-29 PENGELOLAAN PENGGUNA
+====================================================================================================
+Tanggal Eksekusi : 2026-12-31 00:15:01
+Base URL Target  : http://127.0.0.1:8091
+Browser          : Google Chrome (Headed)
+Framework        : Python + Selenium WebDriver + pytest
+Durasi Eksekusi  : 15.01 detik
+
+| TC ID | Skenario Pengujian | Expected Result | Actual Result | Status | Screenshot Evidence |
+|---|---|---|---|---|---|
+| TC-US29-009 | Membatalkan Penghapusan Pengguna (AC-08) | Dialog konfirmasi penghapusan ditampilkan; setelah admin membatalkan atau menutup dialog, pengguna tidak terhapus dan tetap tampil pada daftar pengguna. | Dialog pembatalan penghapusan tidak dapat dijalankan karena tombol Hapus tidak tersedia pada halaman /admin/pengguna maupun /admin/pengguna/28 (aksi yang tersedia hanya Detail dan Aktifkan/Nonaktifkan). Akun tf29.employer.nonaktif@lokerin.test tetap ada di sistem, namun AC-08 belum terpenuhi. | FAILED | screenshots/TC-US29-009_cancel_delete_user.png |
+
+====================================================================================================
+RINGKASAN PENGUJIAN
+====================================================================================================
+Total Test Case : 1
+PASSED          : 0
+FAILED          : 1
+SKIPPED         : 0
+
+Kesimpulan:
+- Dari 1 test case yang dijalankan, 0 PASSED, 1 FAILED, dan 0 SKIPPED.
+- Test case yang gagal: TC-US29-009.
+- Catatan: Fitur hapus pengguna (AC-07) dan dialog konfirmasi penghapusan (AC-08) belum tersedia pada aplikasi Laravel. Route yang terdaftar hanya GET admin/pengguna, GET admin/pengguna/{user}, dan PATCH admin/pengguna/{user}/status. Tidak ada route DELETE, method destroy() pada Admin\UserController, maupun tombol Hapus pada view admin/users/index.blade.php dan admin/users/show.blade.php.
+
+Catatan Keamanan Data & Lingkungan:
+- Pengujian menggunakan 2 akun khusus fixture TF-29 (tf29.seeker.aktif@lokerin.test dan tf29.employer.nonaktif@lokerin.test) yang dibuat sebelum pengujian dan dihapus otomatis saat selesai.
+- Status awal kedua akun fixture dipulihkan kembali setelah TC-US29-006 dan TC-US29-007 dijalankan.
+- Akun pengguna asli dan akun Admin tidak diubah maupun dihapus.
+- Jika dijalankan terhadap server tes terpisah dengan RECAPTCHA_ENABLED=false dan CACHE_STORE=array, hal tersebut mengikuti panduan resmi pada tests/selenium/README.md tanpa memodifikasi source code Laravel.
