@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Laporan Testing Selenium - Lokerin</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 2rem; color: #1e293b; }
+  h1 { color: #0f172a; margin-bottom: 0.25rem; }
+  .summary { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem 1.25rem; margin: 1rem 0 1.5rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { border: 1px solid #cbd5e1; padding: 0.6rem 0.75rem; text-align: left; vertical-align: top; }
+  th { background: #0f172a; color: #ffffff; }
+  tr:nth-child(even) { background: #f8fafc; }
+</style>
+</head>
+<body>
+  <h1>Laporan Automated Testing Selenium — US Employer Melihat Daftar Pelamar</h1>
+  <div class="summary">
+    <strong>Aplikasi:</strong> Lokerin (http://127.0.0.1:8000) &nbsp;|&nbsp;
+    <strong>Waktu:</strong> 2026-12-31 09:28:04 &nbsp;|&nbsp;
+    <strong>Total:</strong> 1 &nbsp;|&nbsp;
+    <strong>Passed:</strong> <span style="color:#16a34a">0</span> &nbsp;|&nbsp;
+    <strong>Failed:</strong> <span style="color:#dc2626">1</span> &nbsp;|&nbsp;
+    <strong>Skipped:</strong> 0
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th><th>Tipe</th><th>AC</th><th>Nama Test</th><th>Status</th><th>Durasi</th><th>Screenshot</th><th>Catatan</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>TC-EMP-06</strong></td><td>Negative</td><td>AC-06</td><td><code>test_TC_EMP_06_sistem_menampilkan_pesan_belum_ada_pelamar</code></td><td style='color:#dc2626;font-weight:bold'>FAILED</td><td>0.81s</td><td><code>screenshots\TC-EMP-06_failed_20261231_092802.png</code></td><td>test_employer_daftar_pelamar.py:278: AssertionError</td></tr>
+    </tbody>
+  </table>
+</body>
+</html>
