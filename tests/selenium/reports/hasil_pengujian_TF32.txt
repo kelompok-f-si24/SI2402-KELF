@@ -1,0 +1,40 @@
+====================================================================================================
+LAPORAN HASIL AUTOMATION TESTING — TF-32 DASHBOARD ADMIN
+====================================================================================================
+Tanggal Eksekusi : 2026-12-31 01:58:04
+Base URL Target  : http://127.0.0.1:8091
+Browser          : Google Chrome (Headless)
+Framework        : Python + Selenium WebDriver + pytest
+Durasi Eksekusi  : 54.58 detik
+Lokasi Evidence  : tests/selenium/screenshots/TF-32/
+
+| Test Case ID | AC | Test Scenario | Expected Result | Actual Result | Status | Keterangan | Screenshot Evidence |
+|---|---|---|---|---|---|---|---|
+| TC-US32-001 | AC-01 | Memastikan Dashboard Admin ditampilkan setelah admin berhasil login dan mengakses menu Dashboard. | Halaman Dashboard Admin berhasil ditampilkan dan memuat informasi ringkasan aktivitas sistem. | Admin berhasil login dan mengakses menu Dashboard (/admin/dashboard). Halaman 'Monitoring Sistem' beserta kartu ringkasan, grafik aktivitas 6 bulan, status lamaran, pengguna terbaru, dan lowongan terbaru tampil. | PASS | - | tests/selenium/screenshots/TF-32/TC-US32-001.png |
+| TC-US32-002 | AC-02 | Memastikan jumlah seluruh pengguna terdaftar pada dashboard sesuai dengan data di database. | Jumlah pengguna pada dashboard sesuai dengan total data pengguna pada database. | Dashboard: Total Pengguna=4, Pencari Kerja=2, Employer=1. Database (users): total=4, job_seeker=2, employer=1. | PASS | - | tests/selenium/screenshots/TF-32/TC-US32-002.png |
+| TC-US32-003 | AC-03 | Memastikan jumlah perusahaan terdaftar pada dashboard sesuai dengan data di database. | Jumlah perusahaan pada dashboard sesuai dengan total data perusahaan pada database. | Dashboard: Perusahaan=1. Database (companies): total=1. | PASS | - | tests/selenium/screenshots/TF-32/TC-US32-003.png |
+| TC-US32-004 | AC-04 | Memastikan jumlah lowongan pekerjaan pada dashboard sesuai dengan data di database. | Jumlah lowongan pekerjaan pada dashboard sesuai dengan total data lowongan pada database. | Dashboard: Lowongan Aktif=2, Lowongan Ditutup=0 (jumlah gabungan=2). Database (job_listings): active=2, closed=0, total=2. | PASS | Dashboard menampilkan rincian per status ('Lowongan Aktif' dan 'Lowongan Ditutup'), bukan satu kartu tunggal 'Total Lowongan'. | tests/selenium/screenshots/TF-32/TC-US32-004.png |
+| TC-US32-005 | AC-05 | Memastikan jumlah lamaran pekerjaan yang masuk pada dashboard sesuai dengan data di database. | Jumlah lamaran pekerjaan pada dashboard sesuai dengan total data lamaran pada database. | Dashboard: Total Lamaran=0, widget Status Lamaran=0. Database (applications semua status): total=0. | PASS | - | tests/selenium/screenshots/TF-32/TC-US32-005.png |
+| TC-US32-006 | AC-06 | Memastikan admin dapat mengakses halaman pengelolaan pengguna melalui navigasi pada dashboard. | Sistem mengarahkan admin ke halaman pengelolaan pengguna. | Klik navigasi kartu 'Total Pengguna' dari Dashboard Admin mengarahkan ke http://127.0.0.1:8091/admin/pengguna dengan heading 'Manajemen Pengguna'. Link sidebar 'Pengguna' juga mengarah ke /admin/pengguna. | PASS | - | tests/selenium/screenshots/TF-32/TC-US32-006.png |
+| TC-US32-007 | AC-06 | Memastikan admin dapat mengakses halaman pengelolaan perusahaan melalui navigasi pada dashboard. | Sistem mengarahkan admin ke halaman pengelolaan perusahaan. | Klik navigasi kartu 'Perusahaan' dari Dashboard Admin mengarahkan ke http://127.0.0.1:8091/admin/perusahaan dengan heading 'Manajemen Perusahaan'. Link sidebar 'Perusahaan' juga mengarah ke /admin/perusahaan. | PASS | - | tests/selenium/screenshots/TF-32/TC-US32-007.png |
+| TC-US32-008 | AC-06 | Memastikan admin dapat mengakses halaman pengelolaan lowongan pekerjaan melalui navigasi pada dashboard. | Sistem mengarahkan admin ke halaman pengelolaan lowongan pekerjaan. | Klik navigasi 'Kelola' pada bagian 'Lowongan Terbaru' di Dashboard Admin mengarahkan ke http://127.0.0.1:8091/admin/lowongan dengan heading 'Manajemen Lowongan'. Link sidebar 'Lowongan' juga mengarah ke /admin/lowongan. | PASS | - | tests/selenium/screenshots/TF-32/TC-US32-008.png |
+
+====================================================================================================
+RINGKASAN PENGUJIAN TF-32
+====================================================================================================
+Total Test Case : 8
+PASS            : 8
+FAIL            : 0
+BLOCKED         : 0
+
+Catatan Implementasi Dashboard Admin (dari source code aktual):
+- Route: GET admin/dashboard (Admin\DashboardController::__invoke).
+- Kartu 'Total Pengguna' menghitung seluruh baris tabel users (semua role).
+- Kartu 'Pencari Kerja' dan 'Employer' masing-masing menghitung users berdasarkan kolom role.
+- Kartu 'Perusahaan' menghitung seluruh baris tabel companies.
+- Kartu lowongan pada dashboard dipecah menjadi 'Lowongan Aktif' (status='active') dan
+  'Lowongan Ditutup' (status='closed'); tidak terdapat satu kartu gabungan 'Total Lowongan'.
+- Kartu 'Total Lamaran' menghitung seluruh baris tabel applications (semua status).
+- Pengujian tidak mengubah maupun menghapus data di database.
+- Jika dijalankan pada server tes terpisah dengan RECAPTCHA_ENABLED=false dan CACHE_STORE=array,
+  konfigurasi tersebut mengikuti panduan resmi pada tests/selenium/README.md tanpa mengubah source code Laravel.
